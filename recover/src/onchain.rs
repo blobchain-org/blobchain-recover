@@ -1,0 +1,52 @@
+// Copyright 2026 Blobchain. Licensed under the Apache License, Version 2.0 (see LICENSE).
+//! List the BIP84 (native SegWit, `bc1q…`) coins of a seed: `m/84'/coin'/0'/chain/i`, chain 0 (receive) and 1
+//! (change), until [`GAP`] addresses in a row have no history. Any standard wallet (Sparrow, Electrum, BlueWallet) can
+//! restore the same coins from the same words.
+//!
+//! Two seeds hold the wallet's on-chain coins: the 12-word Turnkey phrase (the everyday bitcoin wallet), and the node
+//! seed of the recovery phrase (the phone's Lightning wallet, where a channel close lands).
+
+use bitcoin::bip32::{ChildNumber, Xpriv};
+use bitcoin::secp256k1::Secp256k1;
+use bitcoin::{CompressedPublicKey, Network, ScriptBuf};
+
+use crate::chain::{Chain, Utxo};
+
+pub const GAP: u32 = 20;
+
+/// The BIP84 script at `chain/i` of a BIP32 seed (64 bytes, or a BIP39 seed).
+pub fn bip84_script(seed: &[u8], network: Network, chain: u32, i: u32) -> Result<ScriptBuf, String> {
+    let secp = Secp256k1::new();
+    let coin = if network == Network::Bitcoin { 0 } else { 1 };
+    let path = [ChildNumber::Hardened { index: 84 }, ChildNumber::Hardened { index: coin }, ChildNumber::Hardened { index: 0 }, ChildNumber::Normal { index: chain }, ChildNumber::Normal { index: i }];
+    let k = Xpriv::new_master(network, seed).and_then(|m| m.derive_priv(&secp, &path)).map_err(|e| e.to_string())?;
+    Ok(ScriptBuf::new_p2wpkh(&CompressedPublicKey(k.private_key.public_key(&secp)).wpubkey_hash()))
+}
+
+/// The seed of a 12- or 24-word BIP39 phrase with no passphrase.
+pub fn bip39_seed(words: &str) -> Result<[u8; 64], String> {
+    let norm = words.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+    Ok(bip39::Mnemonic::parse_normalized(&norm).map_err(|e| e.to_string())?.to_seed(""))
+}
+
+/// The coins of a seed, with their paths.
+pub fn coins(seed: &[u8], network: Network, chain: &dyn Chain) -> Result<Vec<(String, Utxo)>, String> {
+    let coin = if network == Network::Bitcoin { 0 } else { 1 };
+    let mut out = Vec::new();
+    for c in 0..2u32 {
+        let (mut i, mut empty) = (0u32, 0u32);
+        while empty < GAP {
+            let s = bip84_script(seed, network, c, i)?;
+            if chain.has_history(&s)? {
+                empty = 0;
+                for u in chain.unspent(std::slice::from_ref(&s))? {
+                    out.push((format!("m/84'/{coin}'/0'/{c}/{i}"), u));
+                }
+            } else {
+                empty += 1;
+            }
+            i += 1;
+        }
+    }
+    Ok(out)
+}
