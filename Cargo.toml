@@ -1,0 +1,7 @@
+[workspace]
+members = ["recover", "pqsb"]
+resolver = "2"
+
+[profile.release]
+# The vault search runs for minutes; build it fast.
+opt-level = 3
