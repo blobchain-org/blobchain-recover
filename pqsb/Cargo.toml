@@ -1,0 +1,26 @@
+[package]
+name = "pqsb"
+description = "PQSB-segwit (Introspection Signatures) for Bitcoin: the 79- and 110-commitment P2WSH lock that was spent on mainnet. Script builder, one-time signer, verifier, CPU search."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.97"
+publish = false
+# MIT (LICENSE): the construction derives from the PQSB work of Espresso Systems (MIT since 2026-12-07); their notice
+# is kept in LICENSE and LICENSE-ESPRESSO-MIT, which also covers the test data under tests/data.
+license = "MIT"
+
+[dependencies]
+# The version that ldk-node 0.7.1 locks (see ../Cargo.toml).
+bitcoin = { version = "=0.32.7" }
+# The raw SHA-256 compression for the search's midstates.
+sha2 = { version = "=0.10.9", features = ["compress"] }
+# libbitcoinconsensus 25.1, for the consensus check of a finished spend. Off on iOS (it builds C++).
+bitcoinconsensus = { version = "=0.105.0", optional = true }
+
+[features]
+default = []
+consensus = ["dep:bitcoinconsensus", "bitcoin/bitcoinconsensus"]
+
+[dev-dependencies]
+ureq = { version = "=2.12.1", features = ["json"] }
+serde_json = "=1.0.154"
