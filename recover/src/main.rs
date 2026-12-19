@@ -15,14 +15,15 @@ USAGE
   blobchain-recover <command> [options]
 
 COMMANDS
-  pq-key      Print the holder's ML-DSA-87 public key (from the 24 words).
-  onchain     List the on-chain coins (BIP84) of the phone's Lightning wallet and, with --turnkey-file, of the Turnkey wallet.
+  pq-key      Print your post-quantum (ML-DSA-87) public key (from the quantum vault and Lightning phrase).
+  onchain     List the on-chain coins (BIP84) of the phone's Lightning wallet and, with --wallet-file, of your bitcoin wallet.
   vault       Find the savings vault's locks and send them to --to.
   lightning   Ask the Blobchain node to close the channel, then send your channel balance to --to.
 
 OPTIONS
-  --phrase-file FILE    The 24-word Blobchain recovery phrase (or - to type it in).
-  --turnkey-file FILE   The 12-word phrase that Turnkey exported (vault, onchain).
+  --phrase-file FILE    The quantum vault and Lightning phrase, 24 words (or - to type it in).
+  --wallet-file FILE    The bitcoin wallet phrase, 12 or 24 words: the words your bitcoin wallet exported (vault,
+                        onchain).
   --network NAME        bitcoin (default), signet, testnet or regtest.
   --esplora URL         An Esplora server (default on bitcoin: https://mempool.space/api).
   --bitcoind URL        Your own bitcoind instead (http://HOST:PORT), with --rpc-user and --rpc-password.
@@ -109,7 +110,8 @@ fn main() {
             }
         }
     };
-    let keys = || phrase::keys_from_phrase(&read_words(opt.get("phrase-file"), "24-word recovery phrase")).unwrap_or_else(|e| die(&e));
+    let keys = || phrase::keys_from_phrase(&read_words(opt.get("phrase-file"), "quantum vault and Lightning phrase (24 words)")).unwrap_or_else(|e| die(&e));
+    let wallet_file = opt.get("wallet-file").cloned();
 
     match cmd.as_str() {
         "pq-key" => {
@@ -120,9 +122,9 @@ fn main() {
         }
         "onchain" => {
             let k = keys();
-            let mut seeds: Vec<(&str, Vec<u8>)> = vec![("Lightning wallet (from the recovery phrase)", k.node_seed.to_vec())];
-            if let Some(f) = opt.get("turnkey-file") {
-                seeds.push(("Turnkey wallet (12 words)", onchain::bip39_seed(&read_words(Some(f), "12-word Turnkey phrase")).unwrap_or_else(|e| die(&e)).to_vec()));
+            let mut seeds: Vec<(&str, Vec<u8>)> = vec![("Lightning wallet (from the quantum vault and Lightning phrase)", k.node_seed.to_vec())];
+            if let Some(f) = &wallet_file {
+                seeds.push(("Bitcoin wallet (the bitcoin wallet phrase)", onchain::bip39_seed(&read_words(Some(f), "bitcoin wallet phrase (12 or 24 words)")).unwrap_or_else(|e| die(&e)).to_vec()));
             }
             let mut total = 0u64;
             for (name, seed) in seeds {
@@ -136,7 +138,7 @@ fn main() {
         }
         "vault" => {
             let k = keys();
-            let tk = read_words(opt.get("turnkey-file"), "12-word Turnkey phrase");
+            let tk = read_words(wallet_file.as_ref(), "bitcoin wallet phrase (12 or 24 words)");
             let layout = opt.get("layout").cloned().unwrap_or_else(|| "80".into());
             let threads = opt.get("threads").and_then(|t| t.parse().ok()).unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
             let to = dest();

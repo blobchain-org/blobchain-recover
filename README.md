@@ -6,14 +6,14 @@ Get your bitcoin back from a Blobchain wallet on your own computer, without the 
 
 | Your money | What you need | How |
 |---|---|---|
-| Your everyday bitcoin | The **12 words** that Turnkey exports from your account | Any standard bitcoin wallet (Sparrow, Electrum, BlueWallet) restores them. This program can also list them |
-| Your savings vault | The **24-word Blobchain recovery phrase** and the **12 words** | This program (`vault`) |
-| Your Lightning channel | The **24-word Blobchain recovery phrase** | This program (`lightning`) |
-| Your post-quantum key | The **24-word Blobchain recovery phrase** | This program (`pq-key`) shows it |
+| Your everyday bitcoin | The **bitcoin wallet phrase** (12 or 24 words): the words your bitcoin wallet exported | Any standard bitcoin wallet (Sparrow, Electrum, BlueWallet) restores them. This program can also list them |
+| Your savings vault | The **quantum vault and Lightning phrase** (24 words) and the **bitcoin wallet phrase** | This program (`vault`) |
+| Your Lightning channel | The **quantum vault and Lightning phrase** | This program (`lightning`) |
+| Your post-quantum key | The **quantum vault and Lightning phrase** | This program (`pq-key`) shows it |
 
 The program talks only to a public bitcoin server of your choice (an Esplora server, such as mempool.space), or to your own bitcoin node. To close a Lightning channel, it also talks to the Blobchain Lightning node, which is the other end of your channel.
 
-**WARNING:** Your recovery words give full control of your money. Type them only on a computer that you trust. Do not send them to anybody. Blobchain will never ask for them.
+**WARNING:** These words give full control of your money. Type them only on a computer that you trust. Do not send them to anybody. Blobchain will never ask for them.
 
 ## 1. Build the program (written to STOIC strict mode)
 
@@ -31,8 +31,8 @@ You need a computer with macOS or Linux.
 
 ## 2. Put your words in files
 
-1. Make a file `phrase.txt` with your 24 words on one line, with a space between the words.
-2. If you recover the vault or the everyday bitcoin, make a file `turnkey.txt` with the 12 words.
+1. Make a file `phrase.txt` with your quantum vault and Lightning phrase (24 words) on one line, with a space between the words.
+2. If you recover the vault or the everyday bitcoin, make a file `wallet.txt` with your bitcoin wallet phrase (12 or 24 words).
 3. When you finish, delete the two files.
 
 You can also write `-` in place of a file name. Then the program asks you to type the words.
@@ -54,7 +54,7 @@ The program shows your ML-DSA-87 public key and its account number (`pq_account`
 ### List your on-chain coins
 
 ```bash
-target/release/blobchain-recover onchain --phrase-file phrase.txt --turnkey-file turnkey.txt
+target/release/blobchain-recover onchain --phrase-file phrase.txt --wallet-file wallet.txt
 ```
 
 The program lists the coins of the Lightning wallet on your phone and of your everyday wallet (paths `m/84'/0'/0'`).
@@ -62,7 +62,7 @@ The program lists the coins of the Lightning wallet on your phone and of your ev
 ### Get your savings vault back
 
 ```bash
-target/release/blobchain-recover vault --phrase-file phrase.txt --turnkey-file turnkey.txt --to YOUR_ADDRESS
+target/release/blobchain-recover vault --phrase-file phrase.txt --wallet-file wallet.txt --to YOUR_ADDRESS
 ```
 
 1. The program finds each vault lock that holds coins.
@@ -83,7 +83,7 @@ The id and the address of the Blobchain node are in the app's settings, and Blob
 
 ## 4. How it works
 
-The 24 words make three secrets. Each one is HKDF-SHA-512 of the BIP 39 seed of the words, with the salt `blobchain/recovery/1` and its own label:
+The quantum vault and Lightning phrase (24 words) makes three secrets. Each one is HKDF-SHA-512 of the BIP 39 seed of the words, with the salt `blobchain/recovery/1` and its own label:
 
 | Secret | Label | Length |
 |---|---|---|
@@ -91,7 +91,7 @@ The 24 words make three secrets. Each one is HKDF-SHA-512 of the BIP 39 seed of 
 | The vault lock seed | `blobchain/vault-lock/1` | 32 bytes |
 | The Lightning node seed | `blobchain/ldk-node/1` | 64 bytes |
 
-- **Vault.** Lock `i` comes from the vault lock seed and the key at `m/1128352834'/2'/i'` of the 12 words (`recover/src/vault.rs`, `pqsb/`). The program checks locks in order and stops after 20 empty locks.
+- **Vault.** Lock `i` comes from the vault lock seed and the key at `m/1128352834'/2'/i'` of the bitcoin wallet phrase (`recover/src/vault.rs`, `pqsb/`). The program checks locks in order and stops after 20 empty locks.
 - **Lightning.** The wallet's node uses static remote keys. After the close, your balance is at one of 1,000 keys `m/8'/i'` under the node seed. The program finds it and spends it (`recover/src/lightning.rs`).
 
 ## 5. For developers

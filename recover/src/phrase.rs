@@ -1,5 +1,5 @@
 // Copyright 2026 Blobchain. Licensed under the Apache License, Version 2.0 (see LICENSE).
-//! The Blobchain recovery phrase: 24 BIP39 words (English) that rebuild three secrets of the wallet.
+//! The quantum vault and Lightning phrase: 24 BIP39 words (English) that rebuild three secrets of the wallet.
 //!
 //! Derivation:
 //! 1. `S` = the BIP39 seed of the phrase: PBKDF2-HMAC-SHA512, 2048 rounds, salt "mnemonic" and no passphrase (64 bytes).
@@ -24,7 +24,7 @@ pub const LABEL_PQ: &[u8] = b"blobchain/holder-pq/1";
 pub const LABEL_VAULT: &[u8] = b"blobchain/vault-lock/1";
 pub const LABEL_NODE: &[u8] = b"blobchain/ldk-node/1";
 
-/// A new random recovery phrase of 24 words.
+/// A new random quantum vault and Lightning phrase of 24 words.
 pub fn new_phrase() -> String {
     bip39::Mnemonic::generate(24).expect("the OS random source").to_string()
 }
@@ -32,9 +32,9 @@ pub fn new_phrase() -> String {
 /// Parse a 24-word phrase (spacing and case do not matter; the checksum is checked).
 pub fn parse(words: &str) -> Result<bip39::Mnemonic, String> {
     let norm = words.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
-    let m = bip39::Mnemonic::parse_normalized(&norm).map_err(|e| format!("the recovery phrase is not valid: {e}"))?;
+    let m = bip39::Mnemonic::parse_normalized(&norm).map_err(|e| format!("the quantum vault and Lightning phrase is not valid: {e}"))?;
     if m.word_count() != 24 {
-        return Err(format!("the recovery phrase has {} words; it has 24", m.word_count()));
+        return Err(format!("the quantum vault and Lightning phrase has {} words; it has 24", m.word_count()));
     }
     Ok(m)
 }
@@ -60,7 +60,7 @@ pub fn hkdf_sha512(salt: &[u8], ikm: &[u8], info: &[u8], len: usize) -> Vec<u8> 
     out
 }
 
-/// The three secrets of a recovery phrase. Zeroed on drop.
+/// The three secrets of a quantum vault and Lightning phrase. Zeroed on drop.
 pub struct RecoveryKeys {
     pub pq_seed: [u8; 32],
     pub vault_lock_seed: [u8; 32],

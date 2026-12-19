@@ -1,6 +1,6 @@
 [package]
 name = "blobchain-recover"
-description = "Recover a Blobchain wallet without Blobchain: the holder's ML-DSA-87 key, the PQSB savings vault, the Lightning channel (data-loss-protect close and sweep), and the on-chain coins, from the 24-word Blobchain recovery phrase and the 12-word Turnkey phrase."
+description = "Recover a Blobchain wallet without Blobchain: the holder's ML-DSA-87 key, the PQSB savings vault, the Lightning channel (data-loss-protect close and sweep), and the on-chain coins, from the quantum vault and Lightning phrase (24 words) and the bitcoin wallet phrase (12 or 24 words)."
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.97"
