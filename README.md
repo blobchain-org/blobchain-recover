@@ -6,7 +6,7 @@ Get your bitcoin back from a Blobchain wallet on your own computer, without the 
 
 | Your money | What you need | How |
 |---|---|---|
-| Your everyday bitcoin | The **bitcoin wallet phrase** (12 or 24 words): the words your bitcoin wallet exported | Any standard bitcoin wallet (Sparrow, Electrum, BlueWallet) restores them. This program can also list them |
+| Your everyday bitcoin | The **bitcoin wallet phrase** (24 words): the words your bitcoin wallet exported | Any standard bitcoin wallet (Sparrow, Electrum, BlueWallet) restores them. This program can also list them |
 | Your savings vault | The **quantum vault and Lightning phrase** (24 words) and the **bitcoin wallet phrase** | This program (`vault`) |
 | Your Lightning channel | The **quantum vault and Lightning phrase** | This program (`lightning`) |
 | Your post-quantum key | The **quantum vault and Lightning phrase** | This program (`pq-key`) shows it |
@@ -32,7 +32,7 @@ You need a computer with macOS or Linux.
 ## 2. Put your words in files
 
 1. Make a file `phrase.txt` with your quantum vault and Lightning phrase (24 words) on one line, with a space between the words.
-2. If you recover the vault or the everyday bitcoin, make a file `wallet.txt` with your bitcoin wallet phrase (12 or 24 words).
+2. If you recover the vault or the everyday bitcoin, make a file `wallet.txt` with your bitcoin wallet phrase (24 words).
 3. When you finish, delete the two files.
 
 You can also write `-` in place of a file name. Then the program asks you to type the words.

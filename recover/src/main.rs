@@ -22,7 +22,7 @@ COMMANDS
 
 OPTIONS
   --phrase-file FILE    The quantum vault and Lightning phrase, 24 words (or - to type it in).
-  --wallet-file FILE    The bitcoin wallet phrase, 12 or 24 words: the words your bitcoin wallet exported (vault,
+  --wallet-file FILE    The bitcoin wallet phrase, 24 words: the words your bitcoin wallet exported (vault,
                         onchain).
   --network NAME        bitcoin (default), signet, testnet or regtest.
   --esplora URL         An Esplora server (default on bitcoin: https://mempool.space/api).
@@ -124,7 +124,7 @@ fn main() {
             let k = keys();
             let mut seeds: Vec<(&str, Vec<u8>)> = vec![("Lightning wallet (from the quantum vault and Lightning phrase)", k.node_seed.to_vec())];
             if let Some(f) = &wallet_file {
-                seeds.push(("Bitcoin wallet (the bitcoin wallet phrase)", onchain::bip39_seed(&read_words(Some(f), "bitcoin wallet phrase (12 or 24 words)")).unwrap_or_else(|e| die(&e)).to_vec()));
+                seeds.push(("Bitcoin wallet (the bitcoin wallet phrase)", onchain::bip39_seed(&read_words(Some(f), "bitcoin wallet phrase (24 words)")).unwrap_or_else(|e| die(&e)).to_vec()));
             }
             let mut total = 0u64;
             for (name, seed) in seeds {
@@ -138,7 +138,7 @@ fn main() {
         }
         "vault" => {
             let k = keys();
-            let tk = read_words(wallet_file.as_ref(), "bitcoin wallet phrase (12 or 24 words)");
+            let tk = read_words(wallet_file.as_ref(), "bitcoin wallet phrase (24 words)");
             let layout = opt.get("layout").cloned().unwrap_or_else(|| "80".into());
             let threads = opt.get("threads").and_then(|t| t.parse().ok()).unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
             let to = dest();

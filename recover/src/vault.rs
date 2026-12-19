@@ -4,7 +4,7 @@
 //! Lock `i` is derived from two things:
 //! - the vault lock seed, from the 24-word quantum vault and Lightning phrase ([`crate::phrase`]);
 //! - the ordinary ECDSA key of the lock, at `m/1128352834'/2'/i'` (all hardened) of the person's bitcoin wallet, from
-//!   the bitcoin wallet phrase it exports, 12 or 24 words ([`wallet_vault_key`]).
+//!   the bitcoin wallet phrase it exports, 24 words ([`wallet_vault_key`]).
 //!
 //! The lock is `pqsb::Lock::derive_in(domain "blobchain/vault/1", seed, public key, layout, i as 4 big-endian bytes)`.
 //! A spend has the lock coin as its only input and one output to your address; its one-time signature comes from a
@@ -20,7 +20,7 @@ use crate::chain::{Chain, Utxo};
 /// Locks in a row with no history before the scan stops.
 pub const GAP: u32 = 20;
 
-/// The ECDSA key of lock `i` from the bitcoin wallet phrase (12 or 24 words): `m/1128352834'/2'/i'`.
+/// The ECDSA key of lock `i` from the bitcoin wallet phrase (24 words): `m/1128352834'/2'/i'`.
 pub fn wallet_vault_key(wallet_words: &str, i: u32) -> Result<SecretKey, String> {
     let master = Xpriv::new_master(Network::Bitcoin, &crate::onchain::bip39_seed(wallet_words)?).map_err(|e| e.to_string())?;
     let h = |x| ChildNumber::from_hardened_idx(x).map_err(|e| e.to_string());
@@ -93,14 +93,15 @@ mod tests {
     const W12: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
     #[test]
-    fn the_vault_key_comes_from_a_12_or_24_word_wallet_phrase() {
+    fn the_vault_key_comes_from_the_24_word_wallet_phrase_and_12_words_are_refused() {
         let pk = |w: &str| hex::encode(wallet_vault_key(w, 0).unwrap().public_key(&Secp256k1::new()).serialize());
         assert_eq!(pk(W24), "039b4324cf9a24a1b66ec13e6de977dc72eb3a120f60bd77b151c4187d43b110a2");
-        assert_eq!(pk(W12), "03c9fba93168e3946948b72ad4ca79e7ba79f9434e51622b38cfbefb143f28178f");
         assert_eq!(pk(&format!("  {}  ", W24.to_uppercase())), pk(W24), "spacing and case do not matter");
-        // A lock from the 24-word phrase differs from the 12-word one's.
+        // A valid 12-word phrase is refused with a plain message.
+        assert_eq!(wallet_vault_key(W12, 0).unwrap_err(), "The bitcoin wallet phrase has 24 words.");
         let (layout, consts) = (Layout::parse("test").unwrap(), Consts::new());
-        assert_ne!(lock(&[1; 32], W24, &layout, &consts, 0).unwrap().spk, lock(&[1; 32], W12, &layout, &consts, 0).unwrap().spk);
+        assert!(lock(&[1; 32], W12, &layout, &consts, 0).is_err());
+        assert!(lock(&[1; 32], W24, &layout, &consts, 0).is_ok());
         assert!(wallet_vault_key("abandon abandon", 0).is_err());
     }
 }
